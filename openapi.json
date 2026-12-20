@@ -1,0 +1,2030 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "K-Saju — Korean Four Pillars of Destiny (Saju & BaZi) API",
+    "version": "1.0.0",
+    "description": "**Power AI fortune-telling, BaZi, dating-compatibility and K-culture apps in minutes — no 20-year astrology domain expertise required.**\n\nK-Saju is a deterministic, astronomically accurate Korean Saju (사주 · Four Pillars of Destiny · BaZi) engine served from Cloudflare’s global edge. Every chart is computed from VSOP87D 24-solar-term astronomy and the KASI-aligned Korean lunar & leap-month calendar — **zero LLM calls, zero hallucinations, sub-10ms responses, predictable flat pricing.**\n\n### Why developers build on K-Saju\n- 🧠 **Zero LLM Hallucination** — pure deterministic math (VSOP87D apparent solar longitude + KASI Korean lunar table), cross-verified minute-by-minute against the reference engine across Ipchun (입춘) boundaries, all 24 solar terms, leap months, Rat-hour edges, luck cycles and error cases.\n- ⚡ **Sub-10ms global edge speed** — Cloudflare Workers, no cold-start dependency, CORS enabled, clean JSON everywhere.\n- 🌏 **Rich, AI-ready JSON out of the box** — Four Pillars (Year/Month/Day/Hour), Five Elements balance & percentages, Ten Gods (십성), Hidden Stems (지장간), 12 Life Stages (12운성), Major (대운) & Annual (세운) Luck Cycles, and Two-Person Compatibility scoring — every label in **English + Korean + Hanja** (`name_en`, `name_ko`, `hanja`).\n- 💸 **Generous free tier to prototype immediately**, then flat monthly plans that scale with your app.\n\n### Perfect for\n- AI fortune-telling & daily-horoscope apps (GPT/Claude tool calls, Telegram bots, mobile apps)\n- BaZi / astrology SaaS dashboards for global audiences\n- Dating & compatibility apps powered by Korean-style 궁합 scoring\n- K-culture, K-drama fan and creator products\n- Korean developers who need trustworthy 만세력-grade pillars without building an astronomical ephemeris\n\nAll dates and times are interpreted in **Asia/Seoul (KST, UTC+9)**. Supported solar range 1900-02-01 ~ 2050-12-31; Korean lunar range 1900 ~ 2050.",
+    "contact": {
+      "name": "K-Saju API",
+      "url": "https://rapidapi.com/ohtoson"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://k-saju-api.gaiceson.workers.dev",
+      "description": "Production (Cloudflare Workers)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Service status and engine information"
+    },
+    {
+      "name": "Meta",
+      "description": "OpenAPI specification"
+    },
+    {
+      "name": "Saju",
+      "description": "Complete Four Pillars (사주팔자) charts — pillars, five elements, ten gods, hidden stems, 12 life stages, major & annual luck cycles"
+    },
+    {
+      "name": "Compatibility",
+      "description": "Two-person Saju compatibility (궁합) — stem combinations/clashes, branch relations, five-element balance and a transparent score"
+    },
+    {
+      "name": "Daily Pillar",
+      "description": "Daily stem-branch (일진) for any date, with optional ten-god relation to a day master"
+    }
+  ],
+  "security": [
+    {
+      "rapidApiKey": [],
+      "rapidApiHost": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "getHealth",
+        "summary": "Health check — is the K-Saju engine live?",
+        "description": "Returns service status, version, supported date ranges and a deterministic-engine summary (zero LLM calls). Public — no subscription key needed to verify availability.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "status": "ok",
+                  "service": "k-saju-api",
+                  "name": "K-Saju — Korean Four Pillars of Destiny (Saju & BaZi) API",
+                  "version": "1.0.0",
+                  "engine": {
+                    "language": "JavaScript (ESM, Cloudflare Workers)",
+                    "solar_terms": "VSOP87D apparent solar longitude, 24 solar terms at minute-level precision (KST)",
+                    "lunar_calendar": "KASI Korean lunar calendar table 1900-2050 (leap months included)",
+                    "deterministic": true,
+                    "llm_calls": 0
+                  },
+                  "timeKst": "2026-12-20T14:32:00+09:00",
+                  "endpoints": [
+                    "/openapi.json",
+                    "/v1/saju",
+                    "/v1/compatibility",
+                    "/v1/daily-pillar"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": [
+          "Meta"
+        ],
+        "operationId": "getOpenApiSpec",
+        "summary": "OpenAPI 3.0.3 specification",
+        "description": "Returns this OpenAPI 3.0.3 document for client generation and RapidAPI import.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OpenAPI document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/saju": {
+      "get": {
+        "tags": [
+          "Saju"
+        ],
+        "operationId": "getSajuChart",
+        "summary": "Get a complete Four Pillars (Saju) chart in one call",
+        "description": "**The full Korean Saju chart your AI fortune app needs — in a single request.**\n\nGive a birth date and time and get back a complete, structured reading core: the Four Pillars (Year · Month · Day · Hour) with stem & branch in **English + Korean + Hanja**, five-element distribution & percentages (visible letters and hidden stems), the Day Master portrait and strength verdict (신강/신약/중화), Ten Gods (십성) for every letter, Hidden Stems (지장간), 12 Life Stages (12운성), auspicious/inauspicious stars (신살) and void branches (공망), plus 10-year **Major Luck Cycles (대운)** with start age and **Annual Luck (세운)** year-by-year ten-god forecasts.\n\n**Accurate at the edges** — year pillar flips at Ipchun (입춘, solar longitude 315°), month pillars flip at the 12 solar-term boundaries (not lunar months), day pillar boundary is configurable (midnight / 야자시 default, or 23h), Rat-hour (자시) edges handled, and Korean lunar dates (including leap months such as 2025 윤6월) are converted with the KASI table. Optional longitude enables True Solar Time correction.\n\nGreat for: AI fortune-telling apps, daily-horoscope generators, 만세력 dashboards, K-drama style character readings, astrology SaaS.",
+        "parameters": [
+          {
+            "name": "birth_date",
+            "in": "query",
+            "required": true,
+            "description": "Birth date in YYYY-MM-DD format (interpreted in KST). With calendar=solar (default) this is a Gregorian date (1900-02-01 ~ 2050-12-31). With calendar=lunar it is a Korean lunar date (lunar year 1900 ~ 2050).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "1990-05-15"
+            }
+          },
+          {
+            "name": "birth_time",
+            "in": "query",
+            "required": false,
+            "description": "Birth time in 24-hour HH:MM (KST, Asia/Seoul). Required unless time_unknown=true. Hour pillar boundaries: 23:00–00:59 = Rat (子) hour, then 2-hour branches.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,2}:\\d{2}$",
+              "example": "14:30"
+            }
+          },
+          {
+            "name": "time_unknown",
+            "in": "query",
+            "required": false,
+            "description": "Set true when the birth time is unknown. The hour pillar is omitted (null) and only year/month/day pillars are calculated.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "calendar",
+            "in": "query",
+            "required": false,
+            "description": "Calendar system of birth_date: \"solar\" (Gregorian, default) or \"lunar\" (Korean lunar calendar, KASI standard).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "solar",
+                "lunar"
+              ],
+              "default": "solar"
+            }
+          },
+          {
+            "name": "is_leap_month",
+            "in": "query",
+            "required": false,
+            "description": "Set true when calendar=lunar and the date is in a leap month (윤달), e.g. 2025 leap month 6. Must be false for solar dates. The API validates the actual leap month of the year and returns 422 INVALID_LEAP_MONTH otherwise.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "required": true,
+            "description": "Gender: \"male\" or \"female\". Used to determine the direction of Major Luck Cycles (대운): Yang-year males and Yin-year females go forward (순행), the rest reverse (역행).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ],
+              "example": "male"
+            }
+          },
+          {
+            "name": "yaza",
+            "in": "query",
+            "required": false,
+            "description": "Night Rat hour (야자시) rule for the day pillar boundary. true (default) = day pillarchanges at midnight, so 23:00–23:59 keeps that day's pillar. false = day pillar changes at 23:00 (23h boundary). Overridden by day_boundary when both are given.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "day_boundary",
+            "in": "query",
+            "required": false,
+            "description": "Explicit day-pillar boundary: \"midnight\" (default, 23:00–23:59 belongs to the same day) or \"23h\" (day changes at 23:00). Alternate to yaza.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "midnight",
+                "23h"
+              ],
+              "default": "midnight"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": false,
+            "description": "Optional birth longitude in decimal degrees (e.g. Seoul 126.98) to apply True Solar Time correction (4 minutes per degree from 135°E) before computing pillars.",
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180,
+              "example": 126.98
+            }
+          },
+          {
+            "name": "luck_count",
+            "in": "query",
+            "required": false,
+            "description": "Number of 10-year Major Luck Cycles (대운) to return, 1–12 (default 10 = 100 years).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12,
+              "default": 10
+            }
+          },
+          {
+            "name": "annual_from",
+            "in": "query",
+            "required": false,
+            "description": "First Gregorian year of the Annual Luck (세운) list. Defaults to the current year in KST.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1900,
+              "maximum": 2100,
+              "example": 2026
+            }
+          },
+          {
+            "name": "annual_count",
+            "in": "query",
+            "required": false,
+            "description": "Number of Annual Luck (세운) years to return, 1–20 (default 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Complete Four Pillars chart (bilingual English / Korean / Hanja labels)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SajuResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "service": "k-saju-api",
+                  "version": "1.0.0",
+                  "schema_version": "1.0",
+                  "input": {
+                    "calendar": "solar",
+                    "date": "1990-05-15",
+                    "time": "14:30",
+                    "time_known": true,
+                    "gender": "male",
+                    "is_leap_month": false,
+                    "day_boundary": "midnight",
+                    "true_solar_time": false,
+                    "longitude": null
+                  },
+                  "calendar": {
+                    "solar_date": "1990-05-15",
+                    "day_of_week": {
+                      "index": 2,
+                      "en": "Tuesday",
+                      "ko": "화요일"
+                    },
+                    "lunar_date": {
+                      "year": 1990,
+                      "month": 4,
+                      "day": 21,
+                      "is_leap_month": false,
+                      "formatted": "1990년 4월 21일"
+                    }
+                  },
+                  "pillars": {
+                    "year": {
+                      "position": "year",
+                      "position_ko": "년주",
+                      "hanja": "庚午",
+                      "name_ko": "경오",
+                      "name_en": "Gyeong-O",
+                      "stem": {
+                        "index": 6,
+                        "hanja": "庚",
+                        "name_ko": "경",
+                        "name_en": "Gyeong",
+                        "roman": "GYEONG",
+                        "element": {
+                          "hanja": "金",
+                          "name_ko": "금",
+                          "name_en": "Metal",
+                          "key": "metal"
+                        },
+                        "yin_yang": {
+                          "key": "yang",
+                          "name_en": "Yang",
+                          "name_ko": "양",
+                          "hanja": "陽"
+                        }
+                      },
+                      "branch": {
+                        "index": 6,
+                        "hanja": "午",
+                        "name_ko": "오",
+                        "name_en": "O",
+                        "roman": "O",
+                        "animal_en": "Horse",
+                        "animal_ko": "말",
+                        "element": {
+                          "hanja": "火",
+                          "name_ko": "화",
+                          "name_en": "Fire",
+                          "key": "fire"
+                        },
+                        "yin_yang": {
+                          "key": "yang",
+                          "name_en": "Yang",
+                          "name_ko": "양",
+                          "hanja": "陽"
+                        }
+                      },
+                      "stem_ten_god": {
+                        "name_ko": "비견",
+                        "name_en": "Friend",
+                        "hanja": "比肩",
+                        "roman": "Bi-Gyeon"
+                      },
+                      "branch_ten_god": {
+                        "name_ko": "정관",
+                        "name_en": "Direct Officer",
+                        "hanja": "正官",
+                        "roman": "Jeong-Gwan"
+                      },
+                      "twelve_stage": {
+                        "name_ko": "목욕",
+                        "name_en": "Bath",
+                        "hanja": "沐浴",
+                        "roman": "Mok-Yok"
+                      },
+                      "hidden_stems": [
+                        {
+                          "stem": {
+                            "hanja": "丁",
+                            "name_en": "Jeong"
+                          },
+                          "role_ko": "정기",
+                          "role_en": "Principal",
+                          "ten_god": {
+                            "name_ko": "정관",
+                            "name_en": "Direct Officer"
+                          }
+                        }
+                      ]
+                    },
+                    "month": {
+                      "hanja": "辛巳",
+                      "name_ko": "신사",
+                      "name_en": "Sin-Sa"
+                    },
+                    "day": {
+                      "hanja": "庚辰",
+                      "name_ko": "경진",
+                      "name_en": "Gyeong-Jin"
+                    },
+                    "hour": {
+                      "hanja": "癸未",
+                      "name_ko": "계미",
+                      "name_en": "Gye-Mi"
+                    }
+                  },
+                  "day_master": {
+                    "hanja": "庚",
+                    "name_ko": "경",
+                    "name_en": "Gyeong",
+                    "day_pillar": "庚辰",
+                    "strength": {
+                      "support": 8.5,
+                      "drain": 8,
+                      "ratio": 0.515,
+                      "percent": 51.5,
+                      "verdict_ko": "중화",
+                      "verdict_en": "Balanced",
+                      "level": "balanced"
+                    },
+                    "characteristics": {
+                      "en": "Yang Metal (庚) — the forged blade. Decisive, loyal and action-oriented.",
+                      "ko": "양금(庚) — 단련된 칼. 결단력이 있고 의리 있으며 행동파입니다."
+                    }
+                  },
+                  "elements": {
+                    "visible": {
+                      "wood": {
+                        "hanja": "木",
+                        "name_ko": "목",
+                        "name_en": "Wood",
+                        "key": "wood",
+                        "count": 0,
+                        "percentage": 0
+                      },
+                      "fire": {
+                        "hanja": "火",
+                        "name_ko": "화",
+                        "name_en": "Fire",
+                        "key": "fire",
+                        "count": 2,
+                        "percentage": 25
+                      },
+                      "earth": {
+                        "hanja": "土",
+                        "name_ko": "토",
+                        "name_en": "Earth",
+                        "key": "earth",
+                        "count": 2,
+                        "percentage": 25
+                      },
+                      "metal": {
+                        "hanja": "金",
+                        "name_ko": "금",
+                        "name_en": "Metal",
+                        "key": "metal",
+                        "count": 3,
+                        "percentage": 37.5
+                      },
+                      "water": {
+                        "hanja": "水",
+                        "name_ko": "수",
+                        "name_en": "Water",
+                        "key": "water",
+                        "count": 1,
+                        "percentage": 12.5
+                      }
+                    },
+                    "dominant": {
+                      "hanja": "金",
+                      "name_ko": "금",
+                      "name_en": "Metal",
+                      "key": "metal"
+                    },
+                    "missing": [
+                      "wood"
+                    ]
+                  },
+                  "luck": {
+                    "direction": {
+                      "ko": "순행",
+                      "en": "Forward"
+                    },
+                    "reference_term": {
+                      "name_ko": "망종",
+                      "name_en": "Grain in Ear",
+                      "hanja": "芒種"
+                    },
+                    "days_to_term": 21.72,
+                    "start_age": 7.24,
+                    "start_age_int": 7,
+                    "major": [
+                      {
+                        "index": 1,
+                        "pillar": {
+                          "hanja": "壬午",
+                          "name_ko": "임오",
+                          "name_en": "Im-O"
+                        },
+                        "start_age": 7.24,
+                        "end_age": 17.24,
+                        "start_year": 1997,
+                        "stem_ten_god": {
+                          "name_ko": "식신",
+                          "name_en": "Eating God"
+                        }
+                      }
+                    ],
+                    "annual": [
+                      {
+                        "year": 2026,
+                        "age": 36,
+                        "pillar": {
+                          "hanja": "丙午",
+                          "name_ko": "병오",
+                          "name_en": "Byeong-O"
+                        },
+                        "stem_ten_god": {
+                          "name_ko": "편관",
+                          "name_en": "Seven Killings"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — missing or malformed parameter (error.code e.g. MISSING_PARAMETER, INVALID_PARAMETER, INVALID_DATE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid X-RapidAPI-Proxy-Secret header (requests must be routed through RapidAPI)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable — value out of supported range or non-existent lunar date (DATE_OUT_OF_RANGE, INVALID_LUNAR_DATE, INVALID_LEAP_MONTH)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/compatibility": {
+      "get": {
+        "tags": [
+          "Compatibility"
+        ],
+        "operationId": "getCompatibility",
+        "summary": "Two-person Saju compatibility score & relationship breakdown",
+        "description": "**Ship dating-app chemistry and Korean 궁합 readings without an astrologer on payroll.**\n\nSend two birth profiles and receive both charts’ key pillars, day masters and five-element profiles, plus a transparent compatibility analysis: heavenly stem combinations (천간합) & clashes (천간충), branch Six-Harmony (육합), Three-Harmony Triads (삼합), Clash (충), Punishment (형), Destruction (파) and Harm (해), five-element complementarity (who fills whose gaps), day-master ten-god relation and yin-yang polarity.\n\nReturns a deterministic **0–100 compatibility score**, rating (Soulmate Grade / Strong Match / Warm Match / Growing Match / Opposites Attract), a score breakdown you can audit, and ready-to-display **English + Korean summary tags** (e.g. “일주 천간합 — 첫눈에 통하는 케미”).",
+        "parameters": [
+          {
+            "name": "a_birth_date",
+            "in": "query",
+            "required": true,
+            "description": "Person A Birth date in YYYY-MM-DD format (interpreted in KST). With calendar=solar (default) this is a Gregorian date (1900-02-01 ~ 2050-12-31). With calendar=lunar it is a Korean lunar date (lunar year 1900 ~ 2050).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "1990-05-15"
+            }
+          },
+          {
+            "name": "a_birth_time",
+            "in": "query",
+            "required": false,
+            "description": "Person A Birth time in 24-hour HH:MM (KST, Asia/Seoul). Required unless a_time_unknown=true. Hour pillar boundaries: 23:00–00:59 = Rat (子) hour, then 2-hour branches.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,2}:\\d{2}$",
+              "example": "14:30"
+            }
+          },
+          {
+            "name": "a_time_unknown",
+            "in": "query",
+            "required": false,
+            "description": "Set true when the Person A birth time is unknown. The hour pillar is omitted (null) and only year/month/day pillars are calculated.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "a_calendar",
+            "in": "query",
+            "required": false,
+            "description": "Person A Calendar system of a_birth_date: \"solar\" (Gregorian, default) or \"lunar\" (Korean lunar calendar, KASI standard).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "solar",
+                "lunar"
+              ],
+              "default": "solar"
+            }
+          },
+          {
+            "name": "a_is_leap_month",
+            "in": "query",
+            "required": false,
+            "description": "Set true when a_calendar=lunar and the date is in a leap month (윤달), e.g. 2025 leap month 6. Must be false for solar dates. The API validates the actual leap month of the year and returns 422 INVALID_LEAP_MONTH otherwise.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "a_gender",
+            "in": "query",
+            "required": true,
+            "description": "Person A Gender: \"male\" or \"female\". Used to determine the direction of Major Luck Cycles (대운): Yang-year males and Yin-year females go forward (순행), the rest reverse (역행).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ],
+              "example": "male"
+            }
+          },
+          {
+            "name": "a_yaza",
+            "in": "query",
+            "required": false,
+            "description": "Night Rat hour (야자시) rule for the Person A day pillar boundary. true (default) = day pillarchanges at midnight, so 23:00–23:59 keeps that day's pillar. false = day pillar changes at 23:00 (23h boundary). Overridden by a_day_boundary when both are given.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "a_day_boundary",
+            "in": "query",
+            "required": false,
+            "description": "Explicit day-pillar boundary: \"midnight\" (default, 23:00–23:59 belongs to the same day) or \"23h\" (day changes at 23:00). Alternate to a_yaza.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "midnight",
+                "23h"
+              ],
+              "default": "midnight"
+            }
+          },
+          {
+            "name": "a_longitude",
+            "in": "query",
+            "required": false,
+            "description": "Optional birth longitude in decimal degrees (e.g. Seoul 126.98) to apply True Solar Time correction (4 minutes per degree from 135°E) before computing pillars.",
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180,
+              "example": 126.98
+            }
+          },
+          {
+            "name": "b_birth_date",
+            "in": "query",
+            "required": true,
+            "description": "Person B Birth date in YYYY-MM-DD format (interpreted in KST). With calendar=solar (default) this is a Gregorian date (1900-02-01 ~ 2050-12-31). With calendar=lunar it is a Korean lunar date (lunar year 1900 ~ 2050).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "1990-05-15"
+            }
+          },
+          {
+            "name": "b_birth_time",
+            "in": "query",
+            "required": false,
+            "description": "Person B Birth time in 24-hour HH:MM (KST, Asia/Seoul). Required unless b_time_unknown=true. Hour pillar boundaries: 23:00–00:59 = Rat (子) hour, then 2-hour branches.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,2}:\\d{2}$",
+              "example": "14:30"
+            }
+          },
+          {
+            "name": "b_time_unknown",
+            "in": "query",
+            "required": false,
+            "description": "Set true when the Person B birth time is unknown. The hour pillar is omitted (null) and only year/month/day pillars are calculated.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "b_calendar",
+            "in": "query",
+            "required": false,
+            "description": "Person B Calendar system of b_birth_date: \"solar\" (Gregorian, default) or \"lunar\" (Korean lunar calendar, KASI standard).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "solar",
+                "lunar"
+              ],
+              "default": "solar"
+            }
+          },
+          {
+            "name": "b_is_leap_month",
+            "in": "query",
+            "required": false,
+            "description": "Set true when b_calendar=lunar and the date is in a leap month (윤달), e.g. 2025 leap month 6. Must be false for solar dates. The API validates the actual leap month of the year and returns 422 INVALID_LEAP_MONTH otherwise.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "b_gender",
+            "in": "query",
+            "required": true,
+            "description": "Person B Gender: \"male\" or \"female\". Used to determine the direction of Major Luck Cycles (대운): Yang-year males and Yin-year females go forward (순행), the rest reverse (역행).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ],
+              "example": "male"
+            }
+          },
+          {
+            "name": "b_yaza",
+            "in": "query",
+            "required": false,
+            "description": "Night Rat hour (야자시) rule for the Person B day pillar boundary. true (default) = day pillarchanges at midnight, so 23:00–23:59 keeps that day's pillar. false = day pillar changes at 23:00 (23h boundary). Overridden by b_day_boundary when both are given.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "b_day_boundary",
+            "in": "query",
+            "required": false,
+            "description": "Explicit day-pillar boundary: \"midnight\" (default, 23:00–23:59 belongs to the same day) or \"23h\" (day changes at 23:00). Alternate to b_yaza.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "midnight",
+                "23h"
+              ],
+              "default": "midnight"
+            }
+          },
+          {
+            "name": "b_longitude",
+            "in": "query",
+            "required": false,
+            "description": "Optional birth longitude in decimal degrees (e.g. Seoul 126.98) to apply True Solar Time correction (4 minutes per degree from 135°E) before computing pillars.",
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180,
+              "example": 126.98
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compatibility analysis for two people",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompatibilityResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "service": "k-saju-api",
+                  "version": "1.0.0",
+                  "person_a": {
+                    "birth_pillars": {
+                      "year": "庚午",
+                      "month": "辛巳",
+                      "day": "庚辰",
+                      "hour": "癸未"
+                    },
+                    "day_master": {
+                      "hanja": "庚",
+                      "name_en": "Gyeong",
+                      "element": {
+                        "name_en": "Metal"
+                      }
+                    }
+                  },
+                  "person_b": {
+                    "birth_pillars": {
+                      "year": "壬申",
+                      "month": "戊申",
+                      "day": "甲子",
+                      "hour": "己巳"
+                    },
+                    "day_master": {
+                      "hanja": "甲",
+                      "name_en": "Gap",
+                      "element": {
+                        "name_en": "Wood"
+                      }
+                    }
+                  },
+                  "compatibility": {
+                    "score": 71,
+                    "rating": {
+                      "key": "strong",
+                      "en": "Strong Match",
+                      "ko": "찰떡궁합"
+                    },
+                    "breakdown": {
+                      "base": 50,
+                      "stem_combinations": 5,
+                      "branch_six_harmony": 6,
+                      "element_complementarity": 4,
+                      "day_master_relation": 3
+                    },
+                    "summary": {
+                      "en": "Strong Match compatibility score 71/100: a bond with a strong natural bond, complementary five-element balance.",
+                      "ko": "찰떡궁합 궁합 점수 71/100. 강한 천연 인연, 오행 상호 보완이 있는 관계입니다."
+                    },
+                    "tags": [
+                      {
+                        "en": "Heavenly Stem Combination (천간합) — natural affinity",
+                        "ko": "천간합 — 자연스러운 끌림"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — missing or malformed parameter (error.code e.g. MISSING_PARAMETER, INVALID_PARAMETER, INVALID_DATE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid X-RapidAPI-Proxy-Secret header (requests must be routed through RapidAPI)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable — value out of supported range or non-existent lunar date (DATE_OUT_OF_RANGE, INVALID_LUNAR_DATE, INVALID_LEAP_MONTH)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/daily-pillar": {
+      "get": {
+        "tags": [
+          "Daily Pillar"
+        ],
+        "operationId": "getDailyPillar",
+        "summary": "Daily stem-branch (일진) + optional ten-god reading for a day master",
+        "description": "**Power daily-horoscope notifications, calendar widgets and “what’s today’s energy?” features.**\n\nReturns the daily stem-branch (일진) for any date in KST — with English, Korean and Hanja names, element and animal — plus the Korean lunar date, day of week, the active solar term and the current/next Saju month boundary. Pass `day_master` (e.g. 庚, 경, Gyeong or 6) to get the day’s ten-god relation to that day master (stem ten-god, branch ten-god and 12 life stage) — ready to render as a personal daily fortune card.\n\nIf `date` is omitted, the API uses today’s date in KST.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Date in YYYY-MM-DD (KST). Defaults to today in Asia/Seoul. Supported range 1900-01-01 ~ 2050-12-31.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "2026-12-20"
+            }
+          },
+          {
+            "name": "day_master",
+            "in": "query",
+            "required": false,
+            "description": "Optional day master (일간) to compute the ten-god relation: Hanja (甲–癸), Korean (갑–계), romanized (Gap, Eul, Byeong, Jeong, Mu, Gi, Gyeong, Sin, Im, Gye) or index 0–9. Example: 庚 (Gyeong / metal).",
+            "schema": {
+              "type": "string",
+              "example": "庚"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daily pillar and optional day-master relation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPillarResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "service": "k-saju-api",
+                  "version": "1.0.0",
+                  "date": "2026-12-20",
+                  "day_of_week": {
+                    "index": 0,
+                    "en": "Sunday",
+                    "ko": "일요일"
+                  },
+                  "lunar_date": {
+                    "year": 2026,
+                    "month": 11,
+                    "day": 12,
+                    "is_leap_month": false,
+                    "formatted": "2026년 11월 12일"
+                  },
+                  "daily_pillar": {
+                    "cycle_index": 4,
+                    "hanja": "戊辰",
+                    "name_ko": "무진일",
+                    "name_en": "Mu-Jin Day",
+                    "label_ko": "일진",
+                    "label_en": "Daily Pillar (Iljin)",
+                    "stem": {
+                      "hanja": "戊",
+                      "name_ko": "무",
+                      "name_en": "Mu",
+                      "element": {
+                        "name_en": "Earth"
+                      }
+                    },
+                    "branch": {
+                      "hanja": "辰",
+                      "name_ko": "진",
+                      "name_en": "Jin",
+                      "animal_en": "Dragon",
+                      "animal_ko": "용"
+                    }
+                  },
+                  "day_master_relation": {
+                    "day_master": {
+                      "hanja": "庚",
+                      "name_en": "Gyeong",
+                      "element": {
+                        "name_en": "Metal"
+                      }
+                    },
+                    "stem_ten_god": {
+                      "name_ko": "편인",
+                      "name_en": "Indirect Resource",
+                      "hanja": "偏印"
+                    },
+                    "branch_ten_god": {
+                      "name_ko": "상관",
+                      "name_en": "Hurting Officer",
+                      "hanja": "傷官"
+                    },
+                    "twelve_stage": {
+                      "name_ko": "양",
+                      "name_en": "Nurturing",
+                      "hanja": "養"
+                    },
+                    "summary_en": "Today’s 戊辰 day meets your Gyeong (庚) day master: the day stem is your Indirect Resource (Pyeon-In) and the day branch is your Hurting Officer (Sang-Gwan), at the Nurturing (Yang) life stage.",
+                    "summary_ko": "오늘 일진 戊辰가 일간 庚(Gyeong)와 만나 천간은 편인, 지지는 상관, 12운성이 양(Nurturing)입니다."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — missing or malformed parameter (error.code e.g. MISSING_PARAMETER, INVALID_PARAMETER, INVALID_DATE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized — missing or invalid X-RapidAPI-Proxy-Secret header (requests must be routed through RapidAPI)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable — value out of supported range or non-existent lunar date (DATE_OUT_OF_RANGE, INVALID_LUNAR_DATE, INVALID_LEAP_MONTH)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "rapidApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-RapidAPI-Key",
+        "description": "RapidAPI subscription key (managed by RapidAPI)"
+      },
+      "rapidApiHost": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-RapidAPI-Host",
+        "description": "RapidAPI host header"
+      },
+      "rapidApiProxySecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-RapidAPI-Proxy-Secret",
+        "description": "Secret header injected by RapidAPI — verified by the Worker when configured"
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "ok",
+          "error"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": false
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Machine-readable error code",
+                "enum": [
+                  "MISSING_PARAMETER",
+                  "INVALID_PARAMETER",
+                  "INVALID_DATE",
+                  "DATE_OUT_OF_RANGE",
+                  "INVALID_LUNAR_DATE",
+                  "INVALID_LEAP_MONTH",
+                  "UNAUTHORIZED",
+                  "NOT_FOUND",
+                  "METHOD_NOT_ALLOWED",
+                  "INTERNAL_ERROR"
+                ],
+                "example": "INVALID_LEAP_MONTH"
+              },
+              "message": {
+                "type": "string",
+                "example": "Year 2026 has no leap month 6 (it has no leap month)."
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "BilingualLabel": {
+        "type": "object",
+        "properties": {
+          "name_ko": {
+            "type": "string",
+            "example": "비견"
+          },
+          "name_en": {
+            "type": "string",
+            "example": "Friend"
+          },
+          "hanja": {
+            "type": "string",
+            "example": "比肩"
+          }
+        }
+      },
+      "ElementObj": {
+        "type": "object",
+        "properties": {
+          "hanja": {
+            "type": "string",
+            "example": "金"
+          },
+          "name_ko": {
+            "type": "string",
+            "example": "금"
+          },
+          "name_en": {
+            "type": "string",
+            "example": "Metal"
+          },
+          "key": {
+            "type": "string",
+            "example": "metal"
+          }
+        }
+      },
+      "StemObj": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "hanja": {
+            "type": "string",
+            "example": "庚"
+          },
+          "name_ko": {
+            "type": "string",
+            "example": "경"
+          },
+          "name_en": {
+            "type": "string",
+            "example": "Gyeong"
+          },
+          "roman": {
+            "type": "string",
+            "example": "GYEONG"
+          },
+          "element": {
+            "$ref": "#/components/schemas/ElementObj"
+          },
+          "yin_yang": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "yang",
+                  "yin"
+                ]
+              },
+              "name_en": {
+                "type": "string"
+              },
+              "name_ko": {
+                "type": "string"
+              },
+              "hanja": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "BranchObj": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11
+          },
+          "hanja": {
+            "type": "string",
+            "example": "午"
+          },
+          "name_ko": {
+            "type": "string",
+            "example": "오"
+          },
+          "name_en": {
+            "type": "string",
+            "example": "O"
+          },
+          "animal_en": {
+            "type": "string",
+            "example": "Horse"
+          },
+          "animal_ko": {
+            "type": "string",
+            "example": "말"
+          },
+          "element": {
+            "$ref": "#/components/schemas/ElementObj"
+          },
+          "yin_yang": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "yang",
+                  "yin"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "PillarObj": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "string",
+            "enum": [
+              "year",
+              "month",
+              "day",
+              "hour"
+            ]
+          },
+          "position_ko": {
+            "type": "string",
+            "example": "년주"
+          },
+          "hanja": {
+            "type": "string",
+            "example": "庚午"
+          },
+          "name_ko": {
+            "type": "string",
+            "example": "경오"
+          },
+          "name_en": {
+            "type": "string",
+            "example": "Gyeong-O"
+          },
+          "cycle_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 59
+          },
+          "stem": {
+            "$ref": "#/components/schemas/StemObj"
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchObj"
+          },
+          "stem_ten_god": {
+            "$ref": "#/components/schemas/BilingualLabel"
+          },
+          "branch_ten_god": {
+            "$ref": "#/components/schemas/BilingualLabel"
+          },
+          "twelve_stage": {
+            "$ref": "#/components/schemas/BilingualLabel"
+          },
+          "hidden_stems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stem": {
+                  "$ref": "#/components/schemas/StemObj"
+                },
+                "role_ko": {
+                  "type": "string",
+                  "example": "정기"
+                },
+                "role_en": {
+                  "type": "string",
+                  "example": "Principal"
+                },
+                "ten_god": {
+                  "$ref": "#/components/schemas/BilingualLabel"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ElementStat": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ElementObj"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "number",
+                "example": 3
+              },
+              "percentage": {
+                "type": "number",
+                "example": 37.5
+              }
+            }
+          }
+        ]
+      },
+      "SajuResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "service": {
+            "type": "string",
+            "example": "k-saju-api"
+          },
+          "version": {
+            "type": "string",
+            "example": "1.0.0"
+          },
+          "schema_version": {
+            "type": "string",
+            "example": "1.0"
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "calendar": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "time_known": {
+                "type": "boolean"
+              },
+              "gender": {
+                "type": "string"
+              },
+              "is_leap_month": {
+                "type": "boolean"
+              },
+              "day_boundary": {
+                "type": "string"
+              },
+              "true_solar_time": {
+                "type": "boolean"
+              },
+              "longitude": {
+                "type": "number",
+                "nullable": true
+              }
+            }
+          },
+          "calendar": {
+            "type": "object",
+            "properties": {
+              "solar_date": {
+                "type": "string"
+              },
+              "day_of_week": {
+                "type": "object"
+              },
+              "lunar_date": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "year": {
+                    "type": "integer"
+                  },
+                  "month": {
+                    "type": "integer"
+                  },
+                  "day": {
+                    "type": "integer"
+                  },
+                  "is_leap_month": {
+                    "type": "boolean"
+                  },
+                  "formatted": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "chart_meta": {
+            "type": "object",
+            "properties": {
+              "saju_year": {
+                "type": "integer"
+              },
+              "saju_year_stem_branch": {
+                "type": "string"
+              },
+              "current_solar_term": {
+                "type": "object"
+              },
+              "next_solar_term": {
+                "type": "object"
+              },
+              "month_term": {
+                "type": "object"
+              },
+              "next_term": {
+                "type": "object"
+              },
+              "moment_kst": {
+                "type": "string"
+              },
+              "day_boundary": {
+                "type": "string"
+              }
+            }
+          },
+          "pillars": {
+            "type": "object",
+            "properties": {
+              "year": {
+                "$ref": "#/components/schemas/PillarObj"
+              },
+              "month": {
+                "$ref": "#/components/schemas/PillarObj"
+              },
+              "day": {
+                "$ref": "#/components/schemas/PillarObj"
+              },
+              "hour": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PillarObj"
+                  }
+                ],
+                "nullable": true
+              }
+            }
+          },
+          "day_master": {
+            "type": "object",
+            "properties": {
+              "hanja": {
+                "type": "string"
+              },
+              "name_ko": {
+                "type": "string"
+              },
+              "name_en": {
+                "type": "string"
+              },
+              "roman": {
+                "type": "string"
+              },
+              "element": {
+                "$ref": "#/components/schemas/ElementObj"
+              },
+              "yin_yang": {
+                "type": "object"
+              },
+              "day_pillar": {
+                "type": "string",
+                "example": "庚辰"
+              },
+              "strength": {
+                "type": "object",
+                "properties": {
+                  "support": {
+                    "type": "number"
+                  },
+                  "drain": {
+                    "type": "number"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "percent": {
+                    "type": "number"
+                  },
+                  "verdict_ko": {
+                    "type": "string",
+                    "example": "중화"
+                  },
+                  "verdict_en": {
+                    "type": "string",
+                    "example": "Balanced"
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "strong",
+                      "weak",
+                      "balanced"
+                    ]
+                  }
+                }
+              },
+              "characteristics": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string"
+                  },
+                  "ko": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "elements": {
+            "type": "object",
+            "properties": {
+              "visible": {
+                "type": "object",
+                "properties": {
+                  "wood": {
+                    "$ref": "#/components/schemas/ElementStat"
+                  },
+                  "fire": {
+                    "$ref": "#/components/schemas/ElementStat"
+                  },
+                  "earth": {
+                    "$ref": "#/components/schemas/ElementStat"
+                  },
+                  "metal": {
+                    "$ref": "#/components/schemas/ElementStat"
+                  },
+                  "water": {
+                    "$ref": "#/components/schemas/ElementStat"
+                  }
+                }
+              },
+              "with_hidden_stems": {
+                "type": "object"
+              },
+              "yin_yang": {
+                "type": "object"
+              },
+              "dominant": {
+                "$ref": "#/components/schemas/ElementObj"
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "example": [
+                  "wood"
+                ]
+              }
+            }
+          },
+          "ten_gods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "string"
+                },
+                "position_ko": {
+                  "type": "string"
+                },
+                "pillar": {
+                  "type": "string"
+                },
+                "stem_ten_god": {
+                  "$ref": "#/components/schemas/BilingualLabel"
+                },
+                "branch_ten_god": {
+                  "$ref": "#/components/schemas/BilingualLabel"
+                }
+              }
+            }
+          },
+          "twelve_stages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "string"
+                },
+                "position_ko": {
+                  "type": "string"
+                },
+                "pillar": {
+                  "type": "string"
+                },
+                "twelve_stage": {
+                  "$ref": "#/components/schemas/BilingualLabel"
+                }
+              }
+            }
+          },
+          "hidden_stems": {
+            "type": "object"
+          },
+          "sinsal": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name_ko": {
+                  "type": "string"
+                },
+                "name_en": {
+                  "type": "string"
+                },
+                "hanja": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string"
+                },
+                "position_ko": {
+                  "type": "string"
+                },
+                "char": {
+                  "type": "string"
+                },
+                "basis": {
+                  "type": "string"
+                },
+                "note_en": {
+                  "type": "string"
+                },
+                "note_ko": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "void_branches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "申",
+              "酉"
+            ]
+          },
+          "luck": {
+            "type": "object",
+            "properties": {
+              "direction": {
+                "type": "object",
+                "properties": {
+                  "ko": {
+                    "type": "string",
+                    "example": "순행"
+                  },
+                  "en": {
+                    "type": "string",
+                    "example": "Forward"
+                  }
+                }
+              },
+              "reference_term": {
+                "type": "object"
+              },
+              "days_to_term": {
+                "type": "number",
+                "example": 21.72
+              },
+              "start_age": {
+                "type": "number",
+                "example": 7.24
+              },
+              "start_age_int": {
+                "type": "integer",
+                "example": 7
+              },
+              "major": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "index": {
+                      "type": "integer"
+                    },
+                    "pillar": {
+                      "type": "object"
+                    },
+                    "start_age": {
+                      "type": "number"
+                    },
+                    "end_age": {
+                      "type": "number"
+                    },
+                    "start_year": {
+                      "type": "integer"
+                    },
+                    "end_year": {
+                      "type": "integer"
+                    },
+                    "stem_ten_god": {
+                      "$ref": "#/components/schemas/BilingualLabel"
+                    },
+                    "branch_ten_god": {
+                      "$ref": "#/components/schemas/BilingualLabel"
+                    },
+                    "twelve_stage": {
+                      "$ref": "#/components/schemas/BilingualLabel"
+                    }
+                  }
+                }
+              },
+              "annual": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "year": {
+                      "type": "integer"
+                    },
+                    "age": {
+                      "type": "integer"
+                    },
+                    "pillar": {
+                      "type": "object"
+                    },
+                    "stem_ten_god": {
+                      "$ref": "#/components/schemas/BilingualLabel"
+                    },
+                    "branch_ten_god": {
+                      "$ref": "#/components/schemas/BilingualLabel"
+                    },
+                    "twelve_stage": {
+                      "$ref": "#/components/schemas/BilingualLabel"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "meta": {
+            "type": "object"
+          }
+        }
+      },
+      "PersonBrief": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "object"
+          },
+          "calendar": {
+            "type": "object"
+          },
+          "birth_pillars": {
+            "type": "object",
+            "properties": {
+              "year": {
+                "type": "string"
+              },
+              "month": {
+                "type": "string"
+              },
+              "day": {
+                "type": "string"
+              },
+              "hour": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "pillars": {
+            "type": "object"
+          },
+          "day_master": {
+            "type": "object"
+          },
+          "elements": {
+            "type": "object"
+          }
+        }
+      },
+      "CompatibilityResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "service": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "person_a": {
+            "$ref": "#/components/schemas/PersonBrief"
+          },
+          "person_b": {
+            "$ref": "#/components/schemas/PersonBrief"
+          },
+          "compatibility": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "example": 71
+              },
+              "rating": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "en": {
+                    "type": "string"
+                  },
+                  "ko": {
+                    "type": "string"
+                  }
+                }
+              },
+              "breakdown": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              },
+              "summary": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string"
+                  },
+                  "ko": {
+                    "type": "string"
+                  }
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "ko": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "relations": {
+                "type": "object",
+                "properties": {
+                  "stem_combinations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "stem_clashes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "branch_six_harmony": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "branch_triads": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "branch_clashes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "branch_punishments": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "branch_destruction": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "branch_harm": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "element_balance": {
+                "type": "object"
+              },
+              "day_master_relation": {
+                "type": "object"
+              }
+            }
+          },
+          "meta": {
+            "type": "object"
+          }
+        }
+      },
+      "DailyPillarResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "service": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-12-20"
+          },
+          "day_of_week": {
+            "type": "object"
+          },
+          "lunar_date": {
+            "type": "object",
+            "nullable": true
+          },
+          "daily_pillar": {
+            "type": "object",
+            "properties": {
+              "cycle_index": {
+                "type": "integer"
+              },
+              "hanja": {
+                "type": "string"
+              },
+              "name_ko": {
+                "type": "string"
+              },
+              "name_en": {
+                "type": "string"
+              },
+              "label_ko": {
+                "type": "string"
+              },
+              "label_en": {
+                "type": "string"
+              },
+              "stem": {
+                "$ref": "#/components/schemas/StemObj"
+              },
+              "branch": {
+                "$ref": "#/components/schemas/BranchObj"
+              }
+            }
+          },
+          "solar_term": {
+            "type": "object"
+          },
+          "day_master_relation": {
+            "type": "object",
+            "nullable": true
+          },
+          "meta": {
+            "type": "object"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "object"
+          },
+          "supportedRange": {
+            "type": "object"
+          },
+          "timeKst": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
